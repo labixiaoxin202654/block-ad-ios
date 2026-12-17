@@ -7,7 +7,11 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-13, macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -30,9 +34,10 @@ jobs:
           unzip -l BlockAd-unsigned.ipa | head -30
       - uses: actions/upload-artifact@v4
         with:
-          name: BlockAd-unsigned
+          name: BlockAd-unsigned-${{ matrix.os }}
           path: BlockAd-unsigned.ipa
       - name: Publish release
+        if: matrix.os == 'macos-15-intel'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0
