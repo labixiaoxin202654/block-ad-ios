@@ -1,0 +1,40 @@
+name: Build unsigned IPA
+on:
+  push:
+    branches: [main, block-ad-ios]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
+        run: |
+          xcodebuild -project BlockAd.xcodeproj -scheme BlockAd \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/BlockAd.app Payload/
+          zip -r BlockAd-unsigned.ipa Payload
+          ls -lh BlockAd-unsigned.ipa
+          unzip -l BlockAd-unsigned.ipa | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlockAd-unsigned
+          path: BlockAd-unsigned.ipa
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: Block Ad v1.0 unsigned IPA
+          files: BlockAd-unsigned.ipa
